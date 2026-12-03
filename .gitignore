@@ -1,41 +1,51 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+﻿# Python
+**/__pycache__/
+*.py[cod]
+**/.venv/
+**/venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
-# dependencies
-/node_modules
-/.pnp
-.pnp.*
-.yarn/*
-!.yarn/patches
-!.yarn/plugins
-!.yarn/releases
-!.yarn/versions
+# Node and Next.js
+**/node_modules/
+**/.next/
+**/out/
+**/coverage/
+**/.vercel/
+**/*.tsbuildinfo
+**/next-env.d.ts
 
-# testing
-/coverage
-
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# Environment files and secrets
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
 *.pem
 
-# debug
-npm-debug.log*
-yarn-debug.log*
-yarn-error.log*
-.pnpm-debug.log*
+# Backups and temporary files
+**/backups/
+**/*.bak
+**/*.bak-*
+*.log
+.DS_Store
+Thumbs.db
 
-# env files (can opt-in for committing if needed)
-.env*
+# Local inspection artifacts
 
-# vercel
-.vercel
+# Local development and inspection files
+backend/backend_inspection.txt
+backend/test_*.py
+backend/app/*_backup_before_replay.py
+frontend/repair_encoding.py
 
-# typescript
-*.tsbuildinfo
-next-env.d.ts
+# Ignore stale backup source files
+**/*_backup_before_replay.py
+
+# Ignore stale backup source files
+**/*_backup_before_replay.py
+
+# Local API investigation script
+backend/inspect_ncep_response.py
