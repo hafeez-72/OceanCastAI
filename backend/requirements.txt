@@ -4,7 +4,7 @@ pydantic
 httpx
 numpy
 pandas
-scikit-learn
+scikit-learn==1.9.1
 joblib
 python-multipart
 shap==0.51.0

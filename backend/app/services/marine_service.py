@@ -1,15 +1,19 @@
 import asyncio
 import time
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
 from typing import Any
 
 import httpx
 
-
 MARINE_URL = "https://marine-api.open-meteo.com/v1/marine"
 WEATHER_URL = "https://api.open-meteo.com/v1/forecast"
 
-CACHE_SECONDS = 600
+CACHE_SECONDS = 1800
+_provider_cooldown_until = 0.0
+
 _cache: dict[str, tuple[float, dict]] = {}
+_inflight: dict[str, asyncio.Task] = {}
 
 MARINE_VARIABLES = [
     "wave_height",
@@ -74,17 +78,99 @@ def validate_location(latitude: float, longitude: float):
     }
 
 
-async def fetch_json(
-    client: httpx.AsyncClient,
-    url: str,
-    params: dict,
-) -> dict:
-    response = await client.get(url, params=params)
-    response.raise_for_status()
-    return response.json()
+async def fetch_json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
+    global _provider_cooldown_until
 
+    if time.time() < _provider_cooldown_until:
+        raise RuntimeError(
+            "Marine data provider is temporarily rate-limited."
+        )
 
+    for attempt in range(2):
+        try:
+            response = await client.get(url, params=params)
+            response.raise_for_status()
+            return response.json()
+
+        except httpx.HTTPStatusError as exc:
+            status = exc.response.status_code
+
+            if status == 429:
+                retry_after = exc.response.headers.get("Retry-After")
+                cooldown = 60.0
+
+                if retry_after:
+                    try:
+                        cooldown = max(1.0, float(retry_after))
+                    except ValueError:
+                        try:
+                            retry_date = parsedate_to_datetime(retry_after)
+                            if retry_date.tzinfo is None:
+                                retry_date = retry_date.replace(
+                                    tzinfo=timezone.utc
+                                )
+                            cooldown = max(
+                                1.0,
+                                (retry_date - datetime.now(timezone.utc)).total_seconds(),
+                            )
+                        except (TypeError, ValueError, OverflowError):
+                            pass
+
+                _provider_cooldown_until = max(
+                    _provider_cooldown_until,
+                    time.time() + cooldown,
+                )
+                raise
+
+            if status < 500 or attempt == 1:
+                raise
+
+            await asyncio.sleep(1)
+
+        except httpx.RequestError:
+            if attempt == 1:
+                raise
+
+            await asyncio.sleep(1)
+
+    raise RuntimeError("Marine data provider unavailable")
 async def get_marine_forecast(
+    latitude: float,
+    longitude: float,
+) -> dict:
+
+    cache_key = f"{latitude:.3f},{longitude:.3f}"
+    cached = _cache.get(cache_key)
+
+    task = _inflight.get(cache_key)
+
+    if task is None:
+        task = asyncio.create_task(
+            _fetch_marine_forecast(latitude, longitude)
+        )
+        _inflight[cache_key] = task
+
+        def cleanup(completed):
+            if _inflight.get(cache_key) is completed:
+                _inflight.pop(cache_key, None)
+
+        task.add_done_callback(cleanup)
+
+    try:
+        return await asyncio.shield(task)
+
+    except Exception:
+        if cached:
+            age = time.time() - cached[0]
+            result = cached[1].copy()
+            result["cached"] = True
+            result["stale"] = True
+            result["cache_age_seconds"] = round(age)
+            result["provider_status"] = "stale_cache"
+            return result
+
+        raise
+async def _fetch_marine_forecast(
     latitude: float,
     longitude: float,
 ) -> dict:
@@ -98,6 +184,12 @@ async def get_marine_forecast(
         result = cached[1].copy()
         result["cached"] = True
         return result
+    if now < _provider_cooldown_until:
+        raise RuntimeError(
+            "Open-Meteo provider is temporarily rate-limited. "
+            "Please retry after the cooldown."
+        )
+
 
     marine_params = {
         "latitude": latitude,
@@ -212,5 +304,6 @@ async def get_marine_forecast(
     }
 
     _cache[cache_key] = (now, result)
+
 
     return result

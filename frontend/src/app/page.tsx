@@ -239,7 +239,7 @@ function handleMapLocationSelect(
               <button
                 key={item.name}
                 className={`nav-item ${activeTab === item.name ? "active" : ""}`}
-                
+
                 onClick={() => {
   setActiveTab(item.name);
 
@@ -328,7 +328,7 @@ function handleMapLocationSelect(
                   <button
                     key={item.name}
                     className={`nav-item ${activeTab === item.name ? "active" : ""}`}
-                    
+
                     onClick={() => {
                       setActiveTab(item.name);
                       setMobileNavOpen(false);
@@ -496,6 +496,7 @@ function handleMapLocationSelect(
               {data ? "FORECAST READY" : "WAITING"}
             </div>
           </section>
+          <div className="feature-grid">
           <section className="intelligence-section">
   <IntelligencePanel
     latitude={Number(latitude)}
@@ -508,23 +509,10 @@ function handleMapLocationSelect(
     longitude={Number(longitude)}
   />
 </section>
-<section
-  id="ai-prediction"
-  className="intelligence-section"
->
-  <div className="panel-header">
-    <div>
-      <div className="panel-kicker">MACHINE LEARNING ENGINE</div>
-      <h2>AI Wave Prediction</h2>
-    </div>
-    <div className="tag">3-HOUR PREDICTION</div>
-  </div>
-
-  <PredictionPanel
-    latitude={Number(latitude)}
-    longitude={Number(longitude)}
-  />
-</section>
+<PredictionPanel
+  latitude={Number(latitude)}
+  longitude={Number(longitude)}
+/>
 <section
   id="historical-replay"
   className="intelligence-section"
@@ -548,6 +536,8 @@ function handleMapLocationSelect(
 
   <HistoricalMLReplayPanel />
 </section>
+
+          </div>
 
           <section id="marine-weather" className="metrics-grid">
             <MetricCard
@@ -888,19 +878,3 @@ function MetricCard({
     </div>
   );
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

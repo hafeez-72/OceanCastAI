@@ -49,3 +49,9 @@ frontend/repair_encoding.py
 
 # Local API investigation script
 backend/inspect_ncep_response.py
+
+# OceanCast local backups and inspection artifacts
+/backend/requirements.txt.backup
+/frontend/src/app/globals.css.backup-grid
+/frontend/src/app/page.tsx.backup-grid
+/marine-service-diff.txt

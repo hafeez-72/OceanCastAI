@@ -242,7 +242,8 @@ export default function PredictionPanel({
         : "text-cyan-200";
 
   return (
-    <section className="w-full space-y-5 rounded-2xl border border-cyan-900/40 bg-[#071522] p-4 text-white md:p-6">
+    <>
+    <section id="ai-prediction" className="intelligence-section w-full space-y-5 rounded-2xl border border-cyan-900/40 bg-[#071522] p-4 text-white md:p-6">
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
@@ -324,59 +325,59 @@ export default function PredictionPanel({
       {!loading && !error && data && predictedWave !== null && (
         <>
           {/* MAIN PREDICTION CARDS */}
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <p className="text-sm text-slate-400">
-                Current Input Wave
-              </p>
+<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+  <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+    <p className="break-words text-xs leading-5 text-slate-400">
+      Current Input Wave
+    </p>
 
-              <p className="mt-2 text-3xl font-bold">
-                {hasCurrentWave
-                  ? numericCurrent.toFixed(2)
-                  : "N/A"}
+    <p className="mt-2 break-words text-2xl font-bold">
+      {hasCurrentWave
+        ? numericCurrent.toFixed(2)
+        : "N/A"}
 
-                <span className="ml-1 text-base font-normal text-slate-400">
-                  m
-                </span>
-              </p>
-            </div>
+      <span className="ml-1 text-base font-normal text-slate-400">
+        m
+      </span>
+    </p>
+  </div>
 
-            <div className="rounded-xl border border-cyan-800/40 bg-cyan-950/30 p-4">
-              <p className="text-sm text-cyan-300">
-                ML Prediction / +3 Hours
-              </p>
+  <div className="min-w-0 rounded-xl border border-cyan-800/40 bg-cyan-950/30 p-4">
+    <p className="break-words text-xs leading-5 text-cyan-300">
+      ML Prediction / +3 Hours
+    </p>
 
-              <p className="mt-2 text-3xl font-bold text-cyan-200">
-                {predictedWave.toFixed(2)}
+    <p className="mt-2 break-words text-2xl font-bold text-cyan-200">
+      {predictedWave.toFixed(2)}
 
-                <span className="ml-1 text-base font-normal">
-                  m
-                </span>
-              </p>
-            </div>
+      <span className="ml-1 text-base font-normal">
+        m
+      </span>
+    </p>
+  </div>
 
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4">
-              <p className="text-sm text-slate-400">
-                Predicted Change
-              </p>
+  <div className="min-w-0 rounded-xl border border-slate-800 bg-slate-900/70 p-4">
+    <p className="break-words text-xs leading-5 text-slate-400">
+      Predicted Change
+    </p>
 
-              <p
-                className={`mt-2 text-3xl font-bold ${
-                  difference === null
-                    ? "text-white"
-                    : difference > 0
-                      ? "text-orange-300"
-                      : difference < 0
-                        ? "text-emerald-300"
-                        : "text-white"
-                }`}
-              >
-                {difference === null
-                  ? "N/A"
-                  : `${difference > 0 ? "+" : ""}${difference.toFixed(2)} m`}
-              </p>
-            </div>
-          </div>
+    <p
+      className={`mt-2 break-words text-2xl font-bold ${
+        difference === null
+          ? "text-white"
+          : difference > 0
+            ? "text-orange-300"
+            : difference < 0
+              ? "text-emerald-300"
+              : "text-white"
+      }`}
+    >
+      {difference === null
+        ? "N/A"
+        : `${difference > 0 ? "+" : ""}${difference.toFixed(2)} m`}
+    </p>
+  </div>
+</div>
 
           {/* TREND / MODEL */}
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -459,6 +460,16 @@ export default function PredictionPanel({
               </ResponsiveContainer>
             </div>
           </div>
+        </>
+      )}
+    </section>
+
+    {!loading && !error && data && predictedWave !== null && (
+      <section
+        id="prediction-details"
+        className="intelligence-section w-full space-y-5 rounded-2xl border border-cyan-900/40 bg-[#071522] p-4 text-white md:p-6"
+      >
+        <>
 
           {/* ROLLING TIMELINE */}
           <div className="rounded-xl border border-cyan-900/40 bg-slate-900/60 p-4">
@@ -727,9 +738,8 @@ export default function PredictionPanel({
             </p>
           </div>
         </>
-      )}
-    </section>
+      </section>
+    )}
+    </>
   );
 }
-
-

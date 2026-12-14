@@ -3404,3 +3404,46 @@ button:focus-visible {
 .storm-sources small {
   color: var(--muted, #7f93aa);
 }
+
+/* OceanCast AI - Responsive feature grid */
+.feature-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px;
+  align-items: stretch;
+  margin-bottom: 28px;
+}
+
+.feature-grid > .intelligence-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.feature-grid > .intelligence-section:not(#historical-replay) > section,
+.feature-grid > .intelligence-section:not(#historical-replay) > .storm-risk-panel {
+  flex: 1;
+  min-width: 0;
+}
+
+.feature-grid #prediction-details,
+.feature-grid #historical-replay {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 900px) {
+  .feature-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 650px) {
+  .feature-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .feature-grid #historical-replay {
+    grid-column: auto;
+  }
+}
