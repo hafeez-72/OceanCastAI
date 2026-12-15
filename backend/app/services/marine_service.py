@@ -290,6 +290,22 @@ async def _fetch_marine_forecast(
             WEATHER_URL,
             weather_params,
         )
+        sst_data = None
+        try:
+            sst_data = await fetch_json(
+                client,
+                MARINE_URL,
+                {
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "hourly": "sea_surface_temperature",
+                    "forecast_hours": 24,
+                    "timezone": "auto",
+                    "cell_selection": "sea",
+                },
+            )
+        except (httpx.RequestError, httpx.HTTPStatusError, RuntimeError):
+            sst_data = None
 
     marine_hourly = marine_data.get("hourly", {})
     weather_hourly = weather_data.get("hourly", {})
@@ -301,6 +317,20 @@ async def _fetch_marine_forecast(
         raise ValueError(
             "Marine or weather provider returned no hourly data."
         )
+    sst_lookup = {}
+
+    if isinstance(sst_data, dict):
+        sst_hourly = sst_data.get("hourly", {})
+        sst_times = sst_hourly.get("time", [])
+        sst_values = sst_hourly.get("sea_surface_temperature", [])
+
+        if isinstance(sst_times, list) and isinstance(sst_values, list):
+            sst_lookup = {
+                timestamp: sst_values[index]
+                for index, timestamp in enumerate(sst_times)
+                if index < len(sst_values)
+                and sst_values[index] is not None
+            }
 
     weather_lookup = {}
 
@@ -325,6 +355,10 @@ async def _fetch_marine_forecast(
         row.update(
             weather_lookup.get(timestamp, {})
         )
+        if row.get("sea_surface_temperature") is None:
+            sst_value = sst_lookup.get(timestamp)
+            if sst_value is not None:
+                row["sea_surface_temperature"] = sst_value
 
         combined.append(row)
 

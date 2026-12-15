@@ -31,6 +31,13 @@ def weather_response():
             "wind_speed_10m": [10],
         },
     }
+def sst_response():
+    return {
+        "hourly": {
+            "time": ["2026-12-15T20:00"],
+            "sea_surface_temperature": [28.6],
+        },
+    }
 
 
 class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
@@ -114,6 +121,7 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
             side_effect=[
                 marine_response(0.8),
                 weather_response(),
+                sst_response(),
             ],
         ) as fetch:
 
@@ -123,7 +131,8 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["provider_model"], "dwd_gwam")
         self.assertEqual(result["forecast"][0]["wave_height"], 0.8)
-        self.assertEqual(fetch.await_count, 2)
+        self.assertEqual(result["forecast"][0]["sea_surface_temperature"], 28.6)
+        self.assertEqual(fetch.await_count, 3)
 
         first_params = fetch.await_args_list[0].args[2]
         self.assertEqual(first_params["models"], "dwd_gwam")
@@ -146,6 +155,7 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
                 marine_response(None),
                 marine_response(1.2),
                 weather_response(),
+                sst_response(),
             ],
         ) as fetch:
 
@@ -155,7 +165,8 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertEqual(result["provider_model"], "best_match")
         self.assertEqual(result["forecast"][0]["wave_height"], 1.2)
-        self.assertEqual(fetch.await_count, 3)
+        self.assertEqual(result["forecast"][0]["sea_surface_temperature"], 28.6)
+        self.assertEqual(fetch.await_count, 4)
 
         second_params = fetch.await_args_list[1].args[2]
         self.assertEqual(second_params["models"], "best_match")
@@ -263,6 +274,7 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
             side_effect=[
                 marine_response(1.5),
                 weather_response(),
+                sst_response(),
             ],
         ):
             result = await service._fetch_marine_forecast(
