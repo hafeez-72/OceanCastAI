@@ -10,6 +10,8 @@ from app.services.assistant_service import answer_question
 from app.services.marine_service import (
     get_system_overview,
     get_marine_forecast,
+    ProviderRateLimitError,
+    MarineWaveDataUnavailableError,
     validate_location,
 )
 from app.services.intelligence_service import analyze_forecast
@@ -63,9 +65,19 @@ async def marine_forecast(
 ):
     try:
         return await get_marine_forecast(latitude, longitude)
+    except ProviderRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+        )
+    except MarineWaveDataUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )
     except Exception as exc:
         raise HTTPException(
-            status_code=502,
+            status_code=503,
             detail=f"Marine forecast provider unavailable: {exc}",
         )
 
@@ -93,6 +105,16 @@ async def marine_intelligence(
             "intelligence": intelligence,
         }
 
+    except ProviderRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+        )
+    except MarineWaveDataUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=502,
@@ -128,6 +150,16 @@ async def marine_assistant(
             "assistant": result,
         }
 
+    except ProviderRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+        )
+    except MarineWaveDataUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=502,
@@ -250,6 +282,16 @@ async def marine_prediction(
             "sources": data.get("sources", []),
         }
 
+    except ProviderRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+        )
+    except MarineWaveDataUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )
     except Exception as exc:
         raise HTTPException(
             status_code=502,
@@ -367,6 +409,18 @@ async def marine_storm_risk(
             },
             "assessment": assessment,
         }
+
+    except ProviderRateLimitError as exc:
+        raise HTTPException(
+            status_code=429,
+            detail=str(exc),
+        )
+
+    except MarineWaveDataUnavailableError as exc:
+        raise HTTPException(
+            status_code=503,
+            detail=str(exc),
+        )
 
     except httpx.HTTPError as exc:
         raise HTTPException(

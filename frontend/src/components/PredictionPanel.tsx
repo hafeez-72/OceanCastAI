@@ -344,7 +344,7 @@ export default function PredictionPanel({
 
   <div className="min-w-0 rounded-xl border border-cyan-800/40 bg-cyan-950/30 p-4">
     <p className="break-words text-xs leading-5 text-cyan-300">
-      ML Prediction / +3 Hours
+      Provider Forecast / +3 Hours
     </p>
 
     <p className="mt-2 break-words text-2xl font-bold text-cyan-200">

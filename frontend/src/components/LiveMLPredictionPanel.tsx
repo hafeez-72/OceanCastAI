@@ -89,11 +89,11 @@ type LiveResponse = {
 function numberText(value?: number | null, digits = 2) {
   return typeof value === "number" && Number.isFinite(value)
     ? value.toFixed(digits)
-    : "â€”";
+    : "-";
 }
 
 function formatTime(value?: string) {
-  if (!value) return "â€”";
+  if (!value) return "-";
   return value.replace("T", " ");
 }
 
@@ -200,7 +200,7 @@ export default function LiveMLPredictionPanel({
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3">
         <div className="flex items-center gap-2 text-sm text-amber-300">
           <AlertTriangle size={17} />
-          <strong>Experimental ML â€” not an official marine forecast</strong>
+          <strong>Experimental ML - not an official marine forecast</strong>
         </div>
 
         <button
@@ -232,7 +232,7 @@ export default function LiveMLPredictionPanel({
             <div className="rounded-xl border border-slate-700 bg-slate-900/60 p-3">
               <div className="text-xs text-slate-400">Input history</div>
               <div className="mt-1 text-xl font-semibold text-slate-100">
-                {data.history?.preceding_hourly_values ?? "â€”"} hours
+                {data.history?.preceding_hourly_values ?? "-"} hours
               </div>
               <div className="mt-1 text-xs text-slate-400">
                 Preceding hourly values
@@ -400,7 +400,7 @@ export default function LiveMLPredictionPanel({
 
             <p className="mb-3 text-xs text-slate-400">
               Historical test-set metrics, not live prediction confidence.
-              Lower MAE/RMSE and higher RÂ² are generally better.
+              Lower MAE/RMSE and higher R² are generally better.
             </p>
 
             <div className="overflow-x-auto rounded-xl border border-slate-700">
@@ -412,7 +412,7 @@ export default function LiveMLPredictionPanel({
                     <th className="p-3">Baseline MAE</th>
                     <th className="p-3">Model RMSE</th>
                     <th className="p-3">Baseline RMSE</th>
-                    <th className="p-3">Model RÂ²</th>
+                    <th className="p-3">Model R²</th>
                   </tr>
                 </thead>
                 <tbody>

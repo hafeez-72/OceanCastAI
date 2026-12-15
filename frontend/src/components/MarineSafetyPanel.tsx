@@ -29,13 +29,16 @@ export default function MarineSafetyPanel({
   const elevated = (wave != null && wave >= 1.5) || (wind != null && wind >= 25) || (gust != null && gust >= 40);
   const high = (wave != null && wave >= 2.5) || (wind != null && wind >= 40) || (gust != null && gust >= 55);
 
-  const insufficientData = wave == null || wind == null || gust == null;
+  const insufficientData = wave == null || wind == null || gust == null;
+
   const level = high
     ? "Conditions may be hazardous"
     : elevated
     ? "Extra caution advised"
-    : insufficientData
-    ? "Insufficient data � conditions unknown"
+    : insufficientData
+
+    ? "Insufficient data - conditions unknown"
+
     : "No elevated indicators in available forecast";
 
   const colorClass = high ? "safety-high" : elevated || insufficientData ? "safety-elevated" : "safety-low";
@@ -83,7 +86,7 @@ export default function MarineSafetyPanel({
         <div className="safety-heading">
           <div className="safety-icon"><ShieldAlert size={22} /></div>
           <div>
-            <div className="safety-kicker">OCEANCAST AI � SAFETY INTELLIGENCE</div>
+            <div className="safety-kicker">OCEANCAST AI - SAFETY INTELLIGENCE</div>
             <h2>Marine Safety &amp; Health</h2>
             <p>Forecast-informed awareness for {location}</p>
           </div>
@@ -95,24 +98,32 @@ export default function MarineSafetyPanel({
         <div className="safety-metric">
           <Waves size={18} />
           <span>Wave height</span>
-          <strong>{waveHeight == null ? "�" : `${waveHeight.toFixed(1)} m`}</strong>
+          <strong>{waveHeight == null ? "N/A" : `${waveHeight.toFixed(1)} m`}</strong>
         </div>
         <div className="safety-metric">
           <Wind size={18} />
           <span>Wind / gust</span>
          <strong>
-  {wind == null ? "�" : wind.toFixed(0)} / {gust == null ? "�" : gust.toFixed(0)} km/h
+  {wind == null ? "N/A" : wind.toFixed(0)} / {gust == null ? "N/A" : gust.toFixed(0)} km/h
 </strong>
         </div>
         <div className="safety-metric">
           <Thermometer size={18} />
           <span>Air / sea temperature</span>
-          <strong>{airTemperature == null ? "�" : `${airTemperature.toFixed(0)}�`} / {seaTemperature == null ? "�" : `${seaTemperature.toFixed(0)}�C`}</strong>
+          <strong>
+  {airTemperature == null
+    ? "N/A"
+    : `${airTemperature.toFixed(0)}°C`}
+  {" / "}
+  {seaTemperature == null
+    ? "N/A"
+    : `${seaTemperature.toFixed(0)}°C`}
+</strong>
         </div>
         <div className="safety-metric">
           <Droplets size={18} />
           <span>Precipitation</span>
-          <strong>{precipitation == null ? "�" : `${precipitation.toFixed(1)} mm`}</strong>
+          <strong>{precipitation == null ? "N/A" : `${precipitation.toFixed(1)} mm`}</strong>
         </div>
       </div>
 
@@ -154,12 +165,4 @@ export default function MarineSafetyPanel({
       </p>
     </section>
   );
-}
-
-
-
-
-
-
-
-
+}

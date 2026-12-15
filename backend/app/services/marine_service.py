@@ -1,4 +1,5 @@
 import asyncio
+import math
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -15,6 +16,31 @@ _provider_cooldown_until = 0.0
 _cache: dict[str, tuple[float, dict]] = {}
 _inflight: dict[str, asyncio.Task] = {}
 
+
+class ProviderRateLimitError(RuntimeError):
+    pass
+class MarineWaveDataUnavailableError(RuntimeError):
+    pass
+
+def _has_usable_wave_data(forecast: list[dict] | None) -> bool:
+    if not isinstance(forecast, (list, tuple)):
+        return False
+
+    for row in forecast:
+        if not isinstance(row, dict):
+            continue
+
+        value = row.get("wave_height")
+        if isinstance(value, bool) or value is None:
+            continue
+
+        try:
+            if math.isfinite(float(value)):
+                return True
+        except (TypeError, ValueError, OverflowError):
+            continue
+
+    return False
 MARINE_VARIABLES = [
     "wave_height",
     "wave_direction",
@@ -82,7 +108,7 @@ async def fetch_json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
     global _provider_cooldown_until
 
     if time.time() < _provider_cooldown_until:
-        raise RuntimeError(
+        raise ProviderRateLimitError(
             "Marine data provider is temporarily rate-limited."
         )
 
@@ -120,7 +146,9 @@ async def fetch_json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
                     _provider_cooldown_until,
                     time.time() + cooldown,
                 )
-                raise
+                raise ProviderRateLimitError(
+                    "Open-Meteo returned HTTP 429. Retry after cooldown."
+                ) from exc
 
             if status < 500 or attempt == 1:
                 raise
@@ -160,7 +188,9 @@ async def get_marine_forecast(
         return await asyncio.shield(task)
 
     except Exception:
-        if cached:
+        if cached and _has_usable_wave_data(
+            cached[1].get("forecast", [])
+        ):
             age = time.time() - cached[0]
             result = cached[1].copy()
             result["cached"] = True
@@ -182,14 +212,17 @@ async def _fetch_marine_forecast(
 
     if cached and now - cached[0] < CACHE_SECONDS:
         result = cached[1].copy()
-        result["cached"] = True
-        return result
+        if _has_usable_wave_data(result.get("forecast", [])):
+            result["cached"] = True
+            return result
+        _cache.pop(cache_key, None)
+        cached = None
+
     if now < _provider_cooldown_until:
-        raise RuntimeError(
+        raise ProviderRateLimitError(
             "Open-Meteo provider is temporarily rate-limited. "
             "Please retry after the cooldown."
         )
-
 
     marine_params = {
         "latitude": latitude,
@@ -210,25 +243,52 @@ async def _fetch_marine_forecast(
 
     timeout = httpx.Timeout(25.0)
 
-    async with httpx.AsyncClient(
-        timeout=timeout
-    ) as client:
+    async with httpx.AsyncClient(timeout=timeout) as client:
+        marine_data = None
+        selected_model = None
 
-        marine_task = fetch_json(
-            client,
-            MARINE_URL,
-            marine_params,
-        )
+        for model in ("dwd_gwam", "best_match"):
+            model_params = {
+                **marine_params,
+                "models": model,
+            }
 
-        weather_task = fetch_json(
+            try:
+                candidate = await fetch_json(
+                    client,
+                    MARINE_URL,
+                    model_params,
+                )
+            except ProviderRateLimitError:
+                raise
+            except (httpx.RequestError, httpx.HTTPStatusError):
+                continue
+
+            hourly = candidate.get("hourly", {})
+            times = hourly.get("time", [])
+            wave_values = hourly.get("wave_height", [])
+
+            candidate_rows = [
+                {"wave_height": value}
+                for value in wave_values
+            ] if isinstance(wave_values, list) else []
+
+            if not times or not _has_usable_wave_data(candidate_rows):
+                continue
+
+            marine_data = candidate
+            selected_model = model
+            break
+
+        if marine_data is None:
+            raise MarineWaveDataUnavailableError(
+                "DWD GWAM and best_match returned no usable wave data."
+            )
+
+        weather_data = await fetch_json(
             client,
             WEATHER_URL,
             weather_params,
-        )
-
-        marine_data, weather_data = await asyncio.gather(
-            marine_task,
-            weather_task,
         )
 
     marine_hourly = marine_data.get("hourly", {})
@@ -268,6 +328,11 @@ async def _fetch_marine_forecast(
 
         combined.append(row)
 
+    if not _has_usable_wave_data(combined):
+        raise MarineWaveDataUnavailableError(
+            "Marine provider returned no usable wave_height values."
+        )
+
     result = {
         "location": {
             "requested_latitude": latitude,
@@ -295,6 +360,7 @@ async def _fetch_marine_forecast(
                 "url": "https://open-meteo.com/en/docs",
             },
         ],
+        "provider_model": selected_model,
         "data_type": "forecast",
         "cached": False,
         "generated_at": time.strftime(
@@ -304,6 +370,5 @@ async def _fetch_marine_forecast(
     }
 
     _cache[cache_key] = (now, result)
-
 
     return result

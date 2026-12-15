@@ -3447,3 +3447,73 @@ button:focus-visible {
     grid-column: auto;
   }
 }
+/* Marine Safety - Before You Go Checklist */
+.safety-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.safety-checklist label {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid rgba(90, 130, 160, 0.2);
+  border-radius: 10px;
+  background: rgba(15, 35, 53, 0.55);
+  color: var(--text, #e7eef7);
+  font-size: 12px;
+  line-height: 1.5;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.safety-checklist label:hover {
+  background: rgba(25, 52, 73, 0.75);
+  border-color: rgba(53, 213, 232, 0.4);
+}
+
+.safety-checklist input[type="checkbox"] {
+  appearance: auto;
+  -webkit-appearance: checkbox;
+  accent-color: #35c9dc;
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  margin: 2px 0 0;
+  cursor: pointer;
+}
+
+.safety-checklist input[type="checkbox"]:focus-visible {
+  outline: 2px solid #35d5e8;
+  outline-offset: 3px;
+}
+/* Strong layout override for Marine Safety checklist */
+.marine-safety-panel .safety-checklist {
+  display: grid !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  width: 100% !important;
+  gap: 10px !important;
+  margin-top: 14px !important;
+}
+
+.marine-safety-panel .safety-checklist > label {
+  display: flex !important;
+  flex-direction: row !important;
+  align-items: flex-start !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  gap: 12px !important;
+  padding: 12px 14px !important;
+  border: 1px solid rgba(90, 130, 160, 0.3) !important;
+  border-radius: 10px !important;
+  background: rgba(15, 35, 53, 0.75) !important;
+  cursor: pointer;
+}
+
+.marine-safety-panel .safety-checklist > label > span {
+  display: block !important;
+  flex: 1 !important;
+}
