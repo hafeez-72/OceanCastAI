@@ -12,7 +12,11 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.frontend_origins,
+    allow_origins=[
+        *settings.frontend_origins,
+        "https://ocean-cast-ai-swart.vercel.app",
+    ],
+    allow_origin_regex=r"^https://ocean-cast-[a-z0-9-]+-hafeez-72\.vercel\.app$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
