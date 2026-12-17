@@ -7,17 +7,22 @@ import httpx
 from app.services import marine_service as service
 
 
-def marine_response(wave_height):
+def marine_response(wave_height, sst=None):
+    hourly = {
+        "time": ["2026-12-15T20:00"],
+        "wave_height": [wave_height],
+        "wave_period": [8.5],
+    }
+
+    if sst is not None:
+        hourly["sea_surface_temperature"] = [sst]
+
     return {
         "latitude": 15.25,
         "longitude": 73.75,
         "timezone": "Asia/Kolkata",
         "hourly_units": {"wave_height": "m"},
-        "hourly": {
-            "time": ["2026-12-15T20:00"],
-            "wave_height": [wave_height],
-            "wave_period": [8.5],
-        },
+        "hourly": hourly,
     }
 
 
@@ -284,6 +289,185 @@ class MarineProviderErrorTests(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(result["cached"])
         self.assertEqual(result["provider_model"], "dwd_gwam")
         self.assertEqual(result["forecast"][0]["wave_height"], 1.5)
+    async def test_primary_sst_skips_extra_request(self):
+        context = MagicMock()
+        client = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=client)
+        context.__aexit__ = AsyncMock(return_value=None)
+
+        with patch.object(
+            service.httpx,
+            "AsyncClient",
+            return_value=context,
+        ), patch.object(
+            service,
+            "fetch_json",
+            new_callable=AsyncMock,
+            side_effect=[
+                marine_response(0.8, 27.4),
+                weather_response(),
+            ],
+        ) as fetch:
+
+            result = await service._fetch_marine_forecast(
+                15.299, 74.124
+            )
+
+        self.assertEqual(fetch.await_count, 2)
+        self.assertEqual(
+            result["forecast"][0]["sea_surface_temperature"],
+            27.4,
+        )
+    async def test_partial_primary_sst_uses_fallback_for_missing_values(self):
+        marine = {
+            "latitude": 15.25,
+            "longitude": 73.75,
+            "timezone": "Asia/Kolkata",
+            "hourly_units": {},
+            "hourly": {
+                "time": [
+                    "2026-12-15T20:00",
+                    "2026-12-15T21:00",
+                ],
+                "wave_height": [0.8, 1.0],
+                "wave_period": [8.5, 8.0],
+                "sea_surface_temperature": [27.4, None],
+            },
+        }
+
+        sst = {
+            "hourly": {
+                "time": [
+                    "2026-12-15T20:00",
+                    "2026-12-15T21:00",
+                ],
+                "sea_surface_temperature": [28.0, 27.8],
+            },
+        }
+
+        context = MagicMock()
+        client = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=client)
+        context.__aexit__ = AsyncMock(return_value=None)
+
+        with patch.object(
+            service.httpx,
+            "AsyncClient",
+            return_value=context,
+        ), patch.object(
+            service,
+            "fetch_json",
+            new_callable=AsyncMock,
+            side_effect=[
+                marine,
+                weather_response(),
+                sst,
+            ],
+        ) as fetch:
+
+            result = await service._fetch_marine_forecast(
+                15.299, 74.124
+            )
+
+        self.assertEqual(fetch.await_count, 3)
+        self.assertEqual(
+            result["forecast"][0]["sea_surface_temperature"],
+            27.4,
+        )
+        self.assertEqual(
+            result["forecast"][1]["sea_surface_temperature"],
+            27.8,
+        )
+    async def test_sst_fallback_failure_preserves_wave_forecast(self):
+        context = MagicMock()
+        client = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=client)
+        context.__aexit__ = AsyncMock(return_value=None)
+
+        with patch.object(
+            service.httpx,
+            "AsyncClient",
+            return_value=context,
+        ), patch.object(
+            service,
+            "fetch_json",
+            new_callable=AsyncMock,
+            side_effect=[
+                marine_response(0.8),
+                weather_response(),
+                service.ProviderRateLimitError("HTTP 429"),
+            ],
+        ) as fetch:
+
+            result = await service._fetch_marine_forecast(
+                15.299, 74.124
+            )
+
+        self.assertEqual(fetch.await_count, 3)
+        self.assertEqual(result["forecast"][0]["wave_height"], 0.8)
+        self.assertIsNone(
+            result["forecast"][0].get("sea_surface_temperature")
+        )
+    async def test_sst_fallback_aligns_values_by_timestamp(self):
+        marine = {
+            "latitude": 15.25,
+            "longitude": 73.75,
+            "timezone": "Asia/Kolkata",
+            "hourly_units": {},
+            "hourly": {
+                "time": [
+                    "2026-12-15T20:00",
+                    "2026-12-15T21:00",
+                ],
+                "wave_height": [0.8, 1.0],
+                "wave_period": [8.5, 8.0],
+                "sea_surface_temperature": [None, None],
+            },
+        }
+
+        sst = {
+            "hourly": {
+                "time": [
+                    "2026-12-15T21:00",
+                    "2026-12-15T20:00",
+                ],
+                "sea_surface_temperature": [27.5, 28.6],
+            },
+        }
+
+        context = MagicMock()
+        client = MagicMock()
+        context.__aenter__ = AsyncMock(return_value=client)
+        context.__aexit__ = AsyncMock(return_value=None)
+
+        with patch.object(
+            service.httpx,
+            "AsyncClient",
+            return_value=context,
+        ), patch.object(
+            service,
+            "fetch_json",
+            new_callable=AsyncMock,
+            side_effect=[
+                marine,
+                weather_response(),
+                sst,
+            ],
+        ) as fetch:
+
+            result = await service._fetch_marine_forecast(
+                15.299, 74.124
+            )
+
+        self.assertEqual(fetch.await_count, 3)
+        self.assertEqual(
+            result["forecast"][0]["sea_surface_temperature"],
+            28.6,
+        )
+        self.assertEqual(
+            result["forecast"][1]["sea_surface_temperature"],
+            27.5,
+        )
 
 
 if __name__ == "__main__":

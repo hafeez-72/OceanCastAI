@@ -1,5 +1,6 @@
 import asyncio
 import math
+import logging
 import time
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -14,6 +15,7 @@ CACHE_SECONDS = 1800
 _provider_cooldown_until = 0.0
 
 _cache: dict[str, tuple[float, dict]] = {}
+logger = logging.getLogger(__name__)
 _inflight: dict[str, asyncio.Task] = {}
 
 
@@ -146,6 +148,14 @@ async def fetch_json(client: httpx.AsyncClient, url: str, params: dict) -> dict:
                     _provider_cooldown_until,
                     time.time() + cooldown,
                 )
+                logger.warning(
+                    "Marine provider rate limit: host=%s status=%s "
+                    "retry_after=%s cooldown_seconds=%.1f",
+                    exc.request.url.host,
+                    status,
+                    retry_after,
+                    cooldown,
+                )
                 raise ProviderRateLimitError(
                     "Open-Meteo returned HTTP 429. Retry after cooldown."
                 ) from exc
@@ -260,6 +270,10 @@ async def _fetch_marine_forecast(
                     model_params,
                 )
             except ProviderRateLimitError:
+                logger.warning(
+                    "Marine forecast request rate-limited: model=%s",
+                    model,
+                )
                 raise
             except (httpx.RequestError, httpx.HTTPStatusError):
                 continue
@@ -285,27 +299,60 @@ async def _fetch_marine_forecast(
                 "DWD GWAM and best_match returned no usable wave data."
             )
 
-        weather_data = await fetch_json(
-            client,
-            WEATHER_URL,
-            weather_params,
-        )
-        sst_data = None
         try:
-            sst_data = await fetch_json(
+            weather_data = await fetch_json(
                 client,
-                MARINE_URL,
-                {
-                    "latitude": latitude,
-                    "longitude": longitude,
-                    "hourly": "sea_surface_temperature",
-                    "forecast_hours": 24,
-                    "timezone": "auto",
-                    "cell_selection": "sea",
-                },
+                WEATHER_URL,
+                weather_params,
             )
-        except (httpx.RequestError, httpx.HTTPStatusError, RuntimeError):
-            sst_data = None
+        except ProviderRateLimitError:
+            logger.warning(
+                "Weather forecast request rate-limited."
+            )
+            raise
+        primary_sst = (
+            marine_data.get("hourly", {}).get(
+                "sea_surface_temperature", []
+            )
+        )
+
+        has_primary_sst = (
+            isinstance(primary_sst, list)
+            and len(primary_sst) >= len(
+                marine_data.get("hourly", {}).get("time", [])
+            )
+            and all(
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and math.isfinite(value)
+                for value in primary_sst[
+                    :len(marine_data.get("hourly", {}).get("time", []))
+                ]
+            )
+        )
+
+        sst_data = None
+
+        if not has_primary_sst:
+            try:
+                sst_data = await fetch_json(
+                    client,
+                    MARINE_URL,
+                    {
+                        "latitude": latitude,
+                        "longitude": longitude,
+                        "hourly": "sea_surface_temperature",
+                        "forecast_hours": 24,
+                        "timezone": "auto",
+                        "cell_selection": "sea",
+                    },
+                )
+            except (
+                httpx.RequestError,
+                httpx.HTTPStatusError,
+                RuntimeError,
+            ):
+                sst_data = None
 
     marine_hourly = marine_data.get("hourly", {})
     weather_hourly = weather_data.get("hourly", {})
