@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, RefreshCw, ShieldCheck, Waves } from "lucide-react";
 import { API_BASE } from "@/lib/api";
-
+import { useDeferredVisibility } from "@/lib/useDeferredVisibility";
 type RiskFactor = {
   name: string;
   value: number | null;
@@ -69,6 +69,8 @@ export default function StormRiskPanel({ latitude, longitude }: Props) {
   const [assessment, setAssessment] = useState<StormAssessment | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { ref: panelRef, isVisible } =
+  useDeferredVisibility<HTMLElement>();
 
   const loadAssessment = useCallback(async () => {
     if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
@@ -105,16 +107,17 @@ export default function StormRiskPanel({ latitude, longitude }: Props) {
     }
   }, [latitude, longitude]);
 
-  useEffect(() => {
-    loadAssessment();
-  }, [loadAssessment]);
+ useEffect(() => {
+  if (!isVisible) return;
+  loadAssessment();
+}, [loadAssessment, isVisible]);
 
   const coverage = assessment?.data_coverage;
   const factors = assessment?.factors || [];
   const peak = assessment?.peak_conditions || {};
 
   return (
-    <section className="storm-risk-panel">
+    <section ref={panelRef} className="storm-risk-panel">
       <div className="storm-risk-header">
         <div>
           <div className="panel-kicker">EXPERIMENTAL MARINE ANALYTICS</div>

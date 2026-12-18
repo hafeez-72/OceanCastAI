@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
+import { useDeferredVisibility } from "@/lib/useDeferredVisibility";
 import {
   ResponsiveContainer,
   LineChart,
@@ -107,6 +108,8 @@ export default function PredictionPanel({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [refreshKey, setRefreshKey] = useState(0);
+  const { ref: panelRef, isVisible } =
+  useDeferredVisibility<HTMLElement>();
 
   const fetchPrediction = useCallback(async () => {
     setLoading(true);
@@ -152,9 +155,10 @@ export default function PredictionPanel({
     }
   }, [latitude, longitude]);
 
-  useEffect(() => {
-    fetchPrediction();
-  }, [fetchPrediction, refreshKey]);
+ useEffect(() => {
+  if (!isVisible) return;
+  fetchPrediction();
+}, [fetchPrediction, refreshKey, isVisible]);
 
   const currentWave = data?.prediction.input.wave_height;
 
@@ -243,7 +247,11 @@ export default function PredictionPanel({
 
   return (
     <>
-    <section id="ai-prediction" className="intelligence-section w-full space-y-5 rounded-2xl border border-cyan-900/40 bg-[#071522] p-4 text-white md:p-6">
+   <section
+  ref={panelRef}
+  id="ai-prediction"
+  className="intelligence-section w-full space-y-5 rounded-2xl border border-cyan-900/40 bg-[#071522] p-4 text-white md:p-6"
+>
       {/* HEADER */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

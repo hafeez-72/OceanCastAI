@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { API_BASE } from "@/lib/api";
-
+import { useDeferredVisibility } from "@/lib/useDeferredVisibility";
 type Props = {
   latitude: number;
   longitude: number;
@@ -32,6 +32,8 @@ export default function IntelligencePanel({
   const [data, setData] = useState<IntelligenceResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const { ref: panelRef, isVisible } =
+  useDeferredVisibility<HTMLElement>();
 
   async function loadIntelligence() {
     setLoading(true);
@@ -59,8 +61,9 @@ export default function IntelligencePanel({
   }
 
   useEffect(() => {
-    loadIntelligence();
-  }, [latitude, longitude]);
+  if (!isVisible) return;
+  loadIntelligence();
+}, [latitude, longitude, isVisible]);
 
   const intelligence = data?.intelligence;
   const analysis = intelligence?.analysis || {};
@@ -90,7 +93,10 @@ export default function IntelligencePanel({
   }
 
   return (
-    <section className="rounded-2xl border border-cyan-500/20 bg-slate-950 p-5 text-white shadow-lg shadow-cyan-950/20">
+   <section
+  ref={panelRef}
+  className="rounded-2xl border border-cyan-500/20 bg-slate-950 p-5 text-white shadow-lg shadow-cyan-950/20"
+>
       {/* Header */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <div>
